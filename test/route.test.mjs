@@ -1,5 +1,7 @@
 /**
  * Integration test: the host route handler end-to-end (no HTTP server).
+ * The route is registered via webServer.register with a Node-style
+ * (req, res) handler, matching dshmarket's proven shape.
  * Run: node test/route.test.mjs
  */
 import fs from 'node:fs';
@@ -23,46 +25,68 @@ function makeHome() {
   return home;
 }
 
-// Fake plugin context capturing the registered route.
+// Minimal fake Node response capturing writeHead/end.
+function makeRes() {
+  const res = {
+    statusCode: null, headers: null, body: '', ended: false,
+    writeHead(status, headers) { this.statusCode = status; this.headers = headers; },
+    end(chunk) { if (chunk) this.body += chunk; this.ended = true; },
+  };
+  return res;
+}
+
+// Fake plugin context capturing the registered route (webServer shape).
 const routeHolder = {};
 const emitted = [];
 const ctx = {
-  connection: { fetch: { register(route) { routeHolder.route = route; } } },
+  webServer: { register(route) { routeHolder.route = route; } },
   inject(deps, cb) { cb(this); },
   emit: (...args) => emitted.push(args),
 };
 apply(ctx);
 const route = routeHolder.route;
-assert.equal(route.path, '/api/session.delete');
-assert.deepEqual(route.methods, ['POST']);
+assert.equal(route.kind, 'exact');
+assert.equal(route.path, '/dsh-session-delete/delete');
+assert.equal(typeof route.handler, 'function');
 
 const home = makeHome();
 const savedEnv = process.env.DSH_HOME;
 process.env.DSH_HOME = home;
 
-function post(body) {
-  const req = new Request('http://localhost/api/session.delete', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: typeof body === 'string' ? body : JSON.stringify(body),
-  });
-  return route.fetch(req).then(async (res) => ({ status: res.status, body: await res.json() }));
+function makeReq(body) {
+  const payload = typeof body === 'string' ? body : JSON.stringify(body);
+  return {
+    [Symbol.asyncIterator]() {
+      const chunks = payload ? [Buffer.from(payload)] : [];
+      let i = 0;
+      return { next: () => (i < chunks.length ? Promise.resolve({ value: chunks[i++], done: false }) : Promise.resolve({ done: true })) };
+    },
+  };
+}
+
+async function post(body) {
+  const res = makeRes();
+  await route.handler(makeReq(body), res);
+  return { status: res.statusCode, body: JSON.parse(res.body) };
 }
 
 let passed = 0;
-function test(name, fn) {
-  fn(); passed++; console.log(`  ok - ${name}`);
-}
-
 const asyncTest = (name, fn) => fn()
   .then(() => { passed++; console.log(`  ok - ${name}`); })
   .catch((e) => { console.error(`  FAIL - ${name}\n    ${e.stack || e.message}`); process.exitCode = 1; });
+
+await asyncTest('registers route with kind exact and known path', async () => {
+  // asserted above before env setup; kept as a named check
+  assert.ok(routeHolder.route);
+});
 
 await asyncTest('rejects invalid sessionId with 400', async () => {
   const r = await post({ sessionId: '../etc/passwd' });
   assert.equal(r.status, 400);
   const r2 = await post('not json');
   assert.equal(r2.status, 400);
+  const r3 = await post({});
+  assert.equal(r3.status, 400);
 });
 
 await asyncTest('valid delete returns ok, cleans data and emits removal', async () => {
@@ -85,4 +109,4 @@ await asyncTest('unknown but well-formed id reports missing artifacts, no crash'
 });
 
 process.env.DSH_HOME = savedEnv;
-console.log(process.exitCode ? '\nsome tests FAILED' : `\nall route tests passed (${passed} + 2 async checks above)`);
+console.log(process.exitCode ? '\nsome tests FAILED' : `\nall route tests passed (${passed})`);

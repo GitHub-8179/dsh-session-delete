@@ -25,7 +25,7 @@ DSH built-in only offers "Archive" — this plugin adds real, permanent deletion
 ## 安装 / Install
 
 ```
-dsh plugin --profile <你的profile> add github:<你的用户名>/dsh-session-delete
+dsh plugin --profile <你的profile> add github:GitHub-8179/dsh-session-delete
 ```
 
 或本地安装：
