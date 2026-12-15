@@ -1,6 +1,6 @@
 {
   "name": "dsh-session-delete",
-  "version": "1.0.0",
+  "version": "1.1.1",
   "description": "Add a context-menu action to fully delete a DSH session and clean up its associated data.",
   "type": "module",
   "main": "./lib/index.js",
@@ -10,7 +10,8 @@
     "./package.json": "./package.json"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22",
+    "dsh": "^0.3.0-rc.1"
   },
   "dsh": {
     "bundle": { "patch": "./cordis.patch.yml" },
