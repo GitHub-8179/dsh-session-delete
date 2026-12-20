@@ -1,5 +1,5 @@
 /**
- * Tests for dsh-session-delete host core (deleteSessionData etc.).
+ * Tests for dsh-my-features host core (deleteSessionData etc.).
  * Run: node test/delete-core.test.mjs
  */
 import fs from 'node:fs';
@@ -40,7 +40,7 @@ function fixture(home, { ws = 'ws1', archived = false, pinned = false } = {}) {
   fs.writeFileSync(path.join(wsRoot, 'workspace.json'), JSON.stringify(registry));
 }
 
-console.log('dsh-session-delete core tests');
+console.log('dsh-my-features core tests');
 
 test('normalizeSessionId accepts prefixed and bare uuids', () => {
   assert.equal(normalizeSessionId('session-4d63a4b5-68c4-4b6e-8986-bb15943013fc'), ID);

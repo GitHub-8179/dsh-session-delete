@@ -1,7 +1,7 @@
 {
-  "name": "dsh-session-delete",
-  "version": "1.1.1",
-  "description": "Add a context-menu action to fully delete a DSH session and clean up its associated data.",
+  "name": "dsh-my-features",
+  "version": "2.0.0",
+  "description": "Private DSH toolkit: permanent session deletion plus an independent local OpenAI/Anthropic-compatible API gateway.",
   "type": "module",
   "main": "./lib/index.js",
   "exports": {
@@ -9,9 +9,22 @@
     "./client": "./lib/client.js",
     "./package.json": "./package.json"
   },
+  "files": [
+    "lib",
+    "cordis.patch.yml",
+    "README.md",
+    "GATEWAY.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/delete-core.test.mjs test/route.test.mjs test/gateway.test.mjs"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/schemastery": "^3.18.4"
+  },
   "engines": {
     "node": ">=22",
-    "dsh": "^0.3.0-rc.1"
+    "dsh": "^0.3.0-rc.4"
   },
   "dsh": {
     "bundle": { "patch": "./cordis.patch.yml" },
@@ -21,6 +34,7 @@
       "inject": [
         "@deepseek-ai/dsh-client-ui-conversation",
         "@deepseek-ai/dsh-client-ui-sidebar-right",
+        "@deepseek-ai/dsh-client-ui-plugin-manager",
         "@deepseek-ai/dsh-client-locale"
       ]
     }

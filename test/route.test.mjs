@@ -35,18 +35,32 @@ function makeRes() {
   return res;
 }
 
-// Fake plugin context capturing the registered route (webServer shape).
-const routeHolder = {};
+// Fake plugin context capturing the registered routes (webServer shape).
+const routeHolder = [];
 const emitted = [];
 const ctx = {
-  webServer: { register(route) { routeHolder.route = route; } },
+  logger: { info() {}, warn() {}, debug() {} },
+  get() { return undefined; },
+  webServer: { register(route) { routeHolder.push(route); } },
   inject(deps, cb) { cb(this); },
+  // The gateway lifecycle is covered by its own unit test. Keep this route
+  // integration test from opening a real listener while exercising deletion.
+  // Resource setup is invoked for route capture; the separate gateway lifecycle
+  // effect is identified by its label and skipped here. The real listener is
+  // exercised by gateway.test.mjs.
+  effect(setup, label) {
+    if (label === 'dsh-my-features: gateway lifecycle') return () => {};
+    setup();
+    return () => {};
+  },
   emit: (...args) => emitted.push(args),
 };
 apply(ctx);
-const route = routeHolder.route;
+// The plugin registers delete + status + config routes; this test exercises
+// the delete handler only.
+const route = routeHolder.find((r) => r.path === '/dsh-my-features/delete');
 assert.equal(route.kind, 'exact');
-assert.equal(route.path, '/dsh-session-delete/delete');
+assert.equal(route.path, '/dsh-my-features/delete');
 assert.equal(typeof route.handler, 'function');
 
 const home = makeHome();
@@ -77,7 +91,7 @@ const asyncTest = (name, fn) => fn()
 
 await asyncTest('registers route with kind exact and known path', async () => {
   // asserted above before env setup; kept as a named check
-  assert.ok(routeHolder.route);
+  assert.ok(route);
 });
 
 await asyncTest('rejects invalid sessionId with 400', async () => {

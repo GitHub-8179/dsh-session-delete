@@ -1,3 +1,13 @@
 - insert:
-    - id: session-delete
-      name: dsh-session-delete
+    - id: my-features
+      name: dsh-my-features
+      config:
+        deleteEnabled: true
+        gatewayEnabled: true
+        gatewayHost: 127.0.0.1
+        gatewayPort: 18726
+        gatewayProvider: ""
+        gatewayModel: ""
+        lanEnabled: false
+        lanHost: 0.0.0.0
+        lanPort: 0
